@@ -26,7 +26,8 @@ export default class BaseDevice extends Homey.Device {
                 const newOptions = newSettings.costs_decimals ? { decimals: newSettings.costs_decimals } : false;
 
                 await this.checkCapabilities(newSettings);
-                await this.setMonetaryCapability(costs, newOptions);
+                // getSettings() still returns the old values inside onSettings, so pass the new currency explicitly.
+                await this.setMonetaryCapability(costs, newOptions, newSettings.monetary_unit);
             }
 
             if (changedKeys.some((k) => k === 'usage_decimals')) {
@@ -286,17 +287,30 @@ export default class BaseDevice extends Homey.Device {
         }
     }
 
-    async setMonetaryCapability(value, capabilityOptions = false) {
+    findMonetaryCapability(preferredCapability) {
+        const deviceCapabilities = this.getCapabilities();
+
+        // Prefer the capability matching the selected currency; fall back to any monetary capability.
+        if (preferredCapability && deviceCapabilities.includes(preferredCapability)) {
+            return preferredCapability;
+        }
+
+        return deviceCapabilities.find((d) => d.startsWith('measure_monetary'));
+    }
+
+    async setMonetaryCapability(value, capabilityOptions = false, monetaryUnit = this.getSettings().monetary_unit) {
         try {
-            let deviceCapabilities = this.getCapabilities();
-            let getMonetaryCapability = deviceCapabilities.find((d) => d.startsWith('measure_monetary'));
+            let getMonetaryCapability = this.findMonetaryCapability(monetaryUnit);
 
             if (!getMonetaryCapability) {
                 this.homey.app.log(`[Device] ${this.getName()} - setMonetaryCapability => No monetary capability found, retrying in 5 seconds`);
 
                 await sleep(5000);
-                deviceCapabilities = this.getCapabilities();
-                getMonetaryCapability = deviceCapabilities.find((d) => d.startsWith('measure_monetary'));
+                getMonetaryCapability = this.findMonetaryCapability(monetaryUnit);
+            }
+
+            if (!getMonetaryCapability) {
+                throw new Error('No monetary capability found');
             }
 
             if (capabilityOptions) {
@@ -344,16 +358,15 @@ export default class BaseDevice extends Homey.Device {
             this.homey.app.debug(`[Device] ${this.getName()} - Got old capabilities =>`, oldC);
             this.homey.app.debug(`[Device] ${this.getName()} - Got new capabilities =>`, newC);
 
-            oldC.forEach((c) => {
+            // Await each change so callers can rely on the capability list being up to date afterwards.
+            for (const c of oldC) {
                 this.homey.app.log(`[Device] ${this.getName()} - updateCapabilities => Remove `, c);
-                this.removeCapability(c).catch((e) => this.homey.app.debug(e));
-            });
-            await sleep(500);
-            newC.forEach((c) => {
+                await this.removeCapability(c).catch((e) => this.homey.app.error(`[Device][Error] removeCapability ${c} =>`, e));
+            }
+            for (const c of newC) {
                 this.homey.app.log(`[Device] ${this.getName()} - updateCapabilities => Add `, c);
-                this.addCapability(c).catch((e) => this.homey.app.debug(e));
-            });
-            await sleep(500);
+                await this.addCapability(c).catch((e) => this.homey.app.error(`[Device][Error] addCapability ${c} =>`, e));
+            }
         } catch (error) {
             this.homey.app.error(`[Device][Error] updateCapabilities =>`, error);
         }
