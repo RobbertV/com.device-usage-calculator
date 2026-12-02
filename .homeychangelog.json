@@ -34,5 +34,8 @@
   },
   "2.1.4": {
     "en": "FIX Watt & Liter meter type price calculation"
+  },
+  "2.1.5": {
+    "en": "OPT: Add App performance improvenments"
   }
 }
