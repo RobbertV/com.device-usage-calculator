@@ -47,19 +47,19 @@ export default class BaseDevice extends Homey.Device {
 
     // ---------- Store Values -----------
 
-    async setStoreValues({ price = 0, meter = 0, sessionStart = false }) {
+    async setStoreValues({ price = 0, meter = 0, sessionStart = false } = {}) {
         try {
             this.homey.app.log(`[Device] ${this.getName()} - setStoreValues`, { price, meter });
 
-            this.setStoreValue('usage', { value: 0 });
-            this.setStoreValue('costs', { value: 0 });
-            this.setStoreValue('calculation-values', {
+            await this.setStoreValue('usage', { value: 0 });
+            await this.setStoreValue('costs', { value: 0 });
+            await this.setStoreValue('calculation-values', {
                 price,
                 meter,
                 starttime: new Date()
             });
             if (!sessionStart) {
-                this.setStoreValue('support-values', {
+                await this.setStoreValue('support-values', {
                     lastDurationEndTime: null,
                     lastDurationInSeconds: 0
                 });
@@ -91,7 +91,7 @@ export default class BaseDevice extends Homey.Device {
         try {
             const settings = this.getSettings();
 
-            this.setStoreValues({ price, meter, sessionStart: true });
+            await this.setStoreValues({ price, meter, sessionStart: true });
 
             if (settings.resetValues) {
                 await this.resetValues();
@@ -131,7 +131,7 @@ export default class BaseDevice extends Homey.Device {
             await this.updateUsage(diffMeter);
             await this.updateCosts(diffMeter);
 
-            this.setStoreValue('calculation-values', { ...calculationValues, price, meter });
+            await this.setStoreValue('calculation-values', { ...calculationValues, price, meter });
         } catch (error) {
             this.homey.app.error(`[Device][Error] updatePriceAndMeter =>`, error);
         }
@@ -176,7 +176,7 @@ export default class BaseDevice extends Homey.Device {
             this.homey.app.log(`[Device] ${this.getName()} - updateCosts =>`, { value: previousCosts + costs });
 
             if (settings.update_values) {
-                this.calculateTotals(true);
+                await this.calculateTotals(true);
             }
         } catch (error) {
             this.homey.app.error(`[Device][Error] updateCosts =>`, error);
@@ -199,16 +199,16 @@ export default class BaseDevice extends Homey.Device {
 
             this.homey.app.log(`[Device] ${this.getName()} - calculateTotals =>`, { usage, costs, duration, prettyDuration, showSecSettings });
 
-            this.setStoreValue('support-values', {
+            await this.setStoreValue('support-values', {
                 lastDurationEndTime: endTime,
                 lastDurationInSeconds: durationInSeconds
             });
 
-            this.setCapabilityValue('measure_duration', prettyDuration);
-            this.setCapabilityValue('measure_duration_seconds', durationInSeconds);
-            this.setCapabilityValue('alarm_running', isRunning);
-            this.setMonetaryCapability(costs.value);
-            this.setUsageCapability(usage.value);
+            await this.setCapabilityValueIfChanged('measure_duration', prettyDuration);
+            await this.setCapabilityValueIfChanged('measure_duration_seconds', durationInSeconds);
+            await this.setCapabilityValueIfChanged('alarm_running', isRunning);
+            await this.setMonetaryCapability(costs.value);
+            await this.setUsageCapability(usage.value);
         } catch (error) {
             this.homey.app.error(`[Device][Error] calculateTotals =>`, error);
         }
@@ -220,7 +220,7 @@ export default class BaseDevice extends Homey.Device {
             const settings = this.getSettings();
             const deviceCapabilities = this.getCapabilities();
             const getMonetaryCapability = deviceCapabilities.find((d) => d.startsWith('measure_monetary'));
-            const rawCostsValue = this.getCapabilityValue(getMonetaryCapability);
+            const rawCostsValue = this.getCapabilityValue(getMonetaryCapability) ?? 0;
             const unit = settings.monetary_unit;
             let currencyUnit = 'EUR';
 
@@ -239,6 +239,15 @@ export default class BaseDevice extends Homey.Device {
     }
 
     // ---------- Capabilities -----------
+
+    async setCapabilityValueIfChanged(capability, value) {
+        // Skip writes that would not change anything, to limit storage writes on the Homey.
+        if (this.getCapabilityValue(capability) === value) {
+            return;
+        }
+
+        await this.setCapabilityValue(capability, value);
+    }
 
     async setUsageCapability(value, capabilityOptions = false) {
         try {
@@ -271,7 +280,7 @@ export default class BaseDevice extends Homey.Device {
             }
             this.homey.app.log(`[Device] ${this.getName()} - setUsageCapability =>`, getusageCapability, value, capabilityOptions);
 
-            this.setCapabilityValue(getusageCapability, value);
+            await this.setCapabilityValueIfChanged(getusageCapability, value);
         } catch (error) {
             this.homey.app.error(`[Device][Error] setUsageCapability =>`, error);
         }
@@ -305,7 +314,7 @@ export default class BaseDevice extends Homey.Device {
             }
             this.homey.app.log(`[Device] ${this.getName()} - setMonetaryCapability =>`, getMonetaryCapability, value, capabilityOptions);
 
-            this.setCapabilityValue(getMonetaryCapability, value);
+            await this.setCapabilityValueIfChanged(getMonetaryCapability, value);
         } catch (error) {
             this.homey.app.error(`[Device][Error] setMonetaryCapability =>`, error);
         }

@@ -37,6 +37,11 @@ class DeviceUsageCalculatorApp extends Homey.App {
     async onInit() {
         this.homey.app.log(`${this.homey.manifest.id} - ${this.homey.manifest.version} started...`);
 
+        // Safety net: log any rejection that slipped through instead of letting it surface as a crash report.
+        process.on('unhandledRejection', (reason) => {
+            this.homey.app.error('[App] unhandledRejection =>', reason);
+        });
+
         await flowActions(this.homey);
         await this.setupWidget();
     }
@@ -52,7 +57,7 @@ class DeviceUsageCalculatorApp extends Homey.App {
             //     excerpt: ntfy1
             // });
         } catch (error) {
-            this.homey.app.error('sendNotifications - error', console.error());
+            this.homey.app.error('sendNotifications - error', error);
         }
     }
 

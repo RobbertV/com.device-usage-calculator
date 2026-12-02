@@ -63,7 +63,10 @@ async function getFormattedMonetaryValue({ device, deviceSettings, i18nLang }) {
     if (unit.includes('.')) {
         currencyUnit = unit.split('.')[1];
     }
-    return device.getCapabilityValue('measure_monetary').toLocaleString(i18nLang, { style: 'currency', currency: currencyUnit, maximumFractionDigits: deviceSettings.costs_decimals });
+    const monetaryCapability = device.getCapabilities().find((c) => c.startsWith('measure_monetary'));
+    const costsValue = (monetaryCapability && device.getCapabilityValue(monetaryCapability)) ?? 0;
+
+    return costsValue.toLocaleString(i18nLang, { style: 'currency', currency: currencyUnit, maximumFractionDigits: deviceSettings.costs_decimals });
 }
 
 async function getTimestamp({ homey, i18nLang, device }) {
