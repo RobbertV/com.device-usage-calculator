@@ -2,5 +2,5 @@
 - [ ] Add different design widgets
 - [x] Add device usage & costs decimal settings
 - [ ] Action card for usage local format
-- [ ] Add device tag for duration in seconds
+- [x] Add device tag for duration in seconds
 - [x] Widget timestamp show last session update/end time

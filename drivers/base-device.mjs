@@ -26,7 +26,7 @@ export default class BaseDevice extends Homey.Device {
                 const newOptions = newSettings.costs_decimals ? { decimals: newSettings.costs_decimals } : false;
 
                 await this.checkCapabilities(newSettings);
-                // getSettings() still returns the old values inside onSettings, so pass the new currency explicitly.
+
                 await this.setMonetaryCapability(costs, newOptions, newSettings.monetary_unit);
             }
 
