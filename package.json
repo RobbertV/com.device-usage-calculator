@@ -11,8 +11,10 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/homey": "npm:homey-apps-sdk-v3-types@^1.8.4",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-homey-app": "^3.0.0",
     "globals": "^17.15.0"
   }
 }

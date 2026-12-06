@@ -1,12 +1,14 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import prettier from 'eslint-config-prettier';
+import homeyApp from 'eslint-plugin-homey-app';
 
 export default [
     {
         ignores: ['.homeybuild/**', 'node_modules/**']
     },
     js.configs.recommended,
+    homeyApp.configs['flat/recommended'],
     {
         files: ['**/*.mjs'],
         languageOptions: {

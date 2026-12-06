@@ -281,7 +281,7 @@ export default class BaseDevice extends Homey.Device {
             if (!getusageCapability) {
                 this.homey.app.log(`[Device] ${this.getName()} - setUsageCapability => No usage capability found, retrying in 5 seconds`);
 
-                await sleep(5000);
+                await sleep(this.homey, 5000);
                 deviceCapabilities = this.getCapabilities();
                 getusageCapability = deviceCapabilities.find((d) => !arrayToFilter.some((atf) => d.startsWith(atf)));
             }
@@ -327,7 +327,7 @@ export default class BaseDevice extends Homey.Device {
             if (!getMonetaryCapability) {
                 this.homey.app.log(`[Device] ${this.getName()} - setMonetaryCapability => No monetary capability found, retrying in 5 seconds`);
 
-                await sleep(5000);
+                await sleep(this.homey, 5000);
                 getMonetaryCapability = this.findMonetaryCapability(monetaryUnit);
             }
 
