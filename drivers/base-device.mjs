@@ -104,7 +104,7 @@ export default class BaseDevice extends Homey.Device {
 
                 await this.setStoreValues({ price, meter, sessionStart: true });
 
-                if (settings.resetValues) {
+                if (settings.reset_values) {
                     await this.resetValues();
                 }
 
@@ -377,8 +377,8 @@ export default class BaseDevice extends Homey.Device {
             const newC = driverCapabilities.filter((d) => !deviceCapabilities.includes(d));
             const oldC = deviceCapabilities.filter((d) => !driverCapabilities.includes(d));
 
-            this.homey.app.debug(`[Device] ${this.getName()} - Got old capabilities =>`, oldC);
-            this.homey.app.debug(`[Device] ${this.getName()} - Got new capabilities =>`, newC);
+            this.homey.app.debug(`[Device] ${this.getName()} - Capabilities to remove =>`, oldC);
+            this.homey.app.debug(`[Device] ${this.getName()} - Capabilities to add =>`, newC);
 
             // Await each change so callers can rely on the capability list being up to date afterwards.
             for (const c of oldC) {
