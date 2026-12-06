@@ -28,3 +28,55 @@ report") right after the problem happened, with the report ID in the issue.
   Homey API tokens, no exported flows or device names from a real Homey.
 - Releases are done by the maintainer. Do not ask for one or build your own
   release for other users.
+
+## Checks to run
+
+Run these before you commit. All of them must pass.
+
+```bash
+npm run lint                            # ESLint 10 + eslint-plugin-homey-app
+npm test                                # node:test, Node 24 or newer
+homey app validate --level publish
+homey app build && du -sh .homeybuild && ls .homeybuild/node_modules
+```
+
+- `npm test` uses `test/setup.mjs` to swap the `homey` package for the mock in
+  `test/mocks/homey.mjs`. It only exists on a Homey, so tests need the mock.
+- After `homey app build`, `.homeybuild/node_modules` must contain `homey` (a
+  stub the CLI adds) and the production dependencies. The build is about 2.5 MB.
+  A much larger build means a dev or CLI package ended up in `dependencies`.
+- When you fix a bug, add a test that fails without the fix. Check it by putting
+  the bug back for a moment, run `npm test`, then restore the file with
+  `git checkout -- <file>`.
+- Pull requests run lint and tests in `.github/workflows/lint-and-test.yml`.
+  Every push runs `homey app validate` in `homey-app-validate.yml`.
+
+## Known pitfalls
+
+- **Flow cards run at the same time.** A flow that ends a session and starts the
+  next one fires both cards in parallel. Session actions on a device go through
+  `runExclusive()` in `drivers/base-device.mjs`. Keep new session actions inside
+  it, or they will read and reset the same store values while another action is
+  still running.
+- **Errors must reach the flow card.** Session methods log an error and then
+  throw it again, so the card fails visibly. Do not swallow errors there.
+- **Setting ids.** Read settings by their id in
+  `.homeycompose/drivers/templates/settings.json`, such as `reset_values` and
+  `update_values`. A wrong name like `resetValues` is `undefined` and fails
+  silently.
+- **Keep at least one production dependency.** v2.2.0, built with no entries in
+  `dependencies`, crashed on Homey with `Cannot find package 'homey' imported
+  from /app/app.mjs`. v2.1.5 and v2.2.1 have one and should start. This is the
+  suspected cause, not a confirmed one. Do not remove `uuid` without testing a
+  store build on a real Homey.
+- **Do not add `homey` as a dependency.** The npm package `homey` is the CLI. As
+  a production dependency it adds about 100 MB, including native binaries for
+  the build machine. Use `@types/homey` (already a dev dependency) for types.
+- **Timers.** Use `this.homey.setTimeout` and `this.homey.setInterval`, not the
+  global ones. ESLint warns about this.
+- **`homey app install` returns a bare 400.** On firmware 13.5.5 this has been
+  seen even on `main`. A forum report links it to app uploads through the cloud
+  relay. Try `homey app install --discovery-strategies local` from the same
+  network. The App Store route is not affected.
+- **`homey app version --commit`** can end with `ERR_USE_AFTER_CLOSE`. Check
+  `git log` and `git tag`: the commit and tag are usually created anyway.
