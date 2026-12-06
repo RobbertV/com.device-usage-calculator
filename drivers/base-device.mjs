@@ -88,54 +88,74 @@ export default class BaseDevice extends Homey.Device {
 
     // ---------- Usage Calculation -----------
 
+    // Flow cards for the same device can run at the same time (e.g. "end" and "start" in one flow).
+    // Session actions read and write the same store values, so run them one after another per device.
+    runExclusive(task) {
+        const run = (this.sessionQueue || Promise.resolve()).then(task);
+        this.sessionQueue = run.catch(() => {});
+
+        return run;
+    }
+
     async startUsage(price, meter) {
-        try {
-            const settings = this.getSettings();
+        return this.runExclusive(async () => {
+            try {
+                const settings = this.getSettings();
 
-            await this.setStoreValues({ price, meter, sessionStart: true });
+                await this.setStoreValues({ price, meter, sessionStart: true });
 
-            if (settings.resetValues) {
-                await this.resetValues();
+                if (settings.resetValues) {
+                    await this.resetValues();
+                }
+
+                await this.setCapabilityValue('alarm_running', true);
+            } catch (error) {
+                this.homey.app.error(`[Device][Error] startUsage =>`, error);
+                throw error;
             }
-
-            await this.setCapabilityValue('alarm_running', true);
-        } catch (error) {
-            this.homey.app.error(`[Device][Error] startUsage =>`, error);
-        }
+        });
     }
 
     async endUsage(price, meter) {
-        try {
-            if (this.getCapabilityValue('alarm_running') === false) {
-                throw new Error('Theres no session running');
+        return this.runExclusive(async () => {
+            try {
+                // Totals are calculated once below, so skip the intermediate refresh from updateCosts.
+                await this.applyPriceAndMeter(price, meter, { refreshTotals: false });
+                await this.calculateTotals();
+            } catch (error) {
+                this.homey.app.error(`[Device][Error] endUsage =>`, error);
+                throw error;
             }
-
-            await this.updatePriceAndMeter(price, meter);
-            await this.calculateTotals();
-        } catch (error) {
-            this.homey.app.error(`[Device][Error] endUsage =>`, error);
-        }
+        });
     }
 
     async updatePriceAndMeter(price, meter) {
-        try {
-            if (this.getCapabilityValue('alarm_running') === false) {
-                throw new Error('Theres no session running');
+        return this.runExclusive(async () => {
+            try {
+                await this.applyPriceAndMeter(price, meter);
+            } catch (error) {
+                this.homey.app.error(`[Device][Error] updatePriceAndMeter =>`, error);
+                throw error;
             }
+        });
+    }
 
-            const calculationValues = this.getStoreValue('calculation-values');
-
-            this.homey.app.log(`[Device] ${this.getName()} - updatePriceAndMeter =>`, { price, meter, calculationValues });
-
-            const diffMeter = meter - calculationValues.meter;
-
-            await this.updateUsage(diffMeter);
-            await this.updateCosts(diffMeter);
-
-            await this.setStoreValue('calculation-values', { ...calculationValues, price, meter });
-        } catch (error) {
-            this.homey.app.error(`[Device][Error] updatePriceAndMeter =>`, error);
+    // Not locked: only call from inside runExclusive.
+    async applyPriceAndMeter(price, meter, { refreshTotals = true } = {}) {
+        if (this.getCapabilityValue('alarm_running') === false) {
+            throw new Error("There's no session running");
         }
+
+        const calculationValues = this.getStoreValue('calculation-values');
+
+        this.homey.app.log(`[Device] ${this.getName()} - updatePriceAndMeter =>`, { price, meter, calculationValues });
+
+        const diffMeter = meter - calculationValues.meter;
+
+        await this.updateUsage(diffMeter);
+        await this.updateCosts(diffMeter, { refreshTotals });
+
+        await this.setStoreValue('calculation-values', { ...calculationValues, price, meter });
     }
 
     async updateUsage(newValue) {
@@ -151,10 +171,11 @@ export default class BaseDevice extends Homey.Device {
             this.homey.app.log(`[Device] ${this.getName()} - updateUsage =>`, { value: previousValue + newValue });
         } catch (error) {
             this.homey.app.error(`[Device][Error] updateUsage =>`, error);
+            throw error;
         }
     }
 
-    async updateCosts(usage) {
+    async updateCosts(usage, { refreshTotals = true } = {}) {
         try {
             const meterType = this.driver.manifest.id;
             const settings = this.getSettings();
@@ -176,11 +197,12 @@ export default class BaseDevice extends Homey.Device {
 
             this.homey.app.log(`[Device] ${this.getName()} - updateCosts =>`, { value: previousCosts + costs });
 
-            if (settings.update_values) {
+            if (refreshTotals && settings.update_values) {
                 await this.calculateTotals(true);
             }
         } catch (error) {
             this.homey.app.error(`[Device][Error] updateCosts =>`, error);
+            throw error;
         }
     }
 
