@@ -40,5 +40,8 @@
   },
   "2.2.0": {
     "en": "FIX: Ending and starting a session in the same flow no longer loses usage or shows 0. FIX: 'Reset on session start' setting now works. OPT: End and update session cards now show an error when no session is running. OPT: Sessions longer than a month show the total number of days. OPT: Much smaller app size."
+  },
+  "2.2.1": {
+    "en": "FIX: App could not start after updating to v2.2.0 (Cannot find package 'homey')."
   }
 }
