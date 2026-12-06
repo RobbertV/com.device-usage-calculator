@@ -1,7 +1,7 @@
 'use strict';
 
 import Homey from 'homey';
-import { randomUUID } from 'node:crypto';
+import { v4 as uuidv4 } from 'uuid';
 
 export default class BaseDriver extends Homey.Driver {
     async onInit() {
@@ -23,7 +23,7 @@ export default class BaseDriver extends Homey.Driver {
                 {
                     name: this.manifest.name[this.homeyLanguage],
                     data: {
-                        id: randomUUID()
+                        id: uuidv4()
                     },
                     settings: {
                         ...this.manifest.settings

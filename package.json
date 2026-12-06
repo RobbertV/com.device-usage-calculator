@@ -13,5 +13,8 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-homey-app": "^3.0.0",
     "globals": "^17.15.0"
+  },
+  "dependencies": {
+    "uuid": "^14.0.3"
   }
 }
