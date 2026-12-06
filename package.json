@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "main": "app.js",
   "scripts": {
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --import ./test/setup.mjs --test \"test/**/*.test.mjs\""
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

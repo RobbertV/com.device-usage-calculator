@@ -26,6 +26,13 @@ export default [
             globals: globals.node
         }
     },
+    {
+        // Tests run in plain Node, not in the Homey app lifecycle.
+        files: ['test/**'],
+        rules: {
+            'homey-app/global-timers': 'off'
+        }
+    },
     // Formatting is handled by Prettier (.prettierrc); keep it last so it switches off conflicting rules.
     prettier
 ];
