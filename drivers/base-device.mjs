@@ -2,7 +2,6 @@
 
 import Homey from 'homey';
 import { sleep, formattedDuration } from '../lib/helpers.mjs';
-import { differenceInMilliseconds } from 'date-fns';
 
 export default class BaseDevice extends Homey.Device {
     async onInit() {
@@ -215,7 +214,7 @@ export default class BaseDevice extends Homey.Device {
             const costs = this.getStoreValue('costs');
             const calculationValues = this.getStoreValue('calculation-values');
 
-            const diffMs = differenceInMilliseconds(endTime, calculationValues.starttime);
+            const diffMs = endTime - new Date(calculationValues.starttime);
             const duration = diffMs / (1000 * 60); // If minite is lower than 1, it will show 0.5 for example
             const durationInSeconds = Math.floor(diffMs / 1000);
             const prettyDuration = formattedDuration(diffMs, this.homey.__, showSecSettings);
