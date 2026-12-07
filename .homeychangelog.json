@@ -52,5 +52,8 @@
   },
   "2.2.4": {
     "en": "FIX homey not including in build"
+  },
+  "2.2.5": {
+    "en": "FIX build"
   }
 }
