@@ -122,11 +122,10 @@ export default class BaseDevice extends Homey.Device {
         });
     }
 
-    async endUsage(price, meter) {
+    async endUsage(meter) {
         return this.runExclusive(async () => {
             try {
-                // Totals are calculated once below, so skip the intermediate refresh from updateCosts.
-                await this.applyPriceAndMeter(price, meter, { refreshTotals: false });
+                await this.applyPriceAndMeter(null, meter, { refreshTotals: false });
                 await this.calculateTotals();
             } catch (error) {
                 this.homey.app.error(`[Device][Error] ${this.getName()} - endUsage =>`, error);
@@ -146,7 +145,7 @@ export default class BaseDevice extends Homey.Device {
         });
     }
 
-    // Not locked: only call from inside runExclusive.
+    // Not locked: only call from inside runExclusive. A null price keeps the stored price.
     async applyPriceAndMeter(price, meter, { refreshTotals = true } = {}) {
         if (this.getCapabilityValue('alarm_running') === false) {
             throw new Error("There's no session running");
@@ -161,7 +160,7 @@ export default class BaseDevice extends Homey.Device {
         await this.updateUsage(diffMeter);
         await this.updateCosts(diffMeter);
 
-        await this.setStoreValue('calculation-values', { ...calculationValues, price, meter });
+        await this.setStoreValue('calculation-values', { ...calculationValues, price: price ?? calculationValues.price, meter });
 
         if (refreshTotals && this.getSettings().update_values) {
             await this.calculateTotals(true);

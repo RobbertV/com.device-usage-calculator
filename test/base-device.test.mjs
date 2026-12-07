@@ -23,7 +23,7 @@ describe('BaseDevice usage sessions', () => {
         await device.startUsage(0.3, 100);
         assert.equal(device.getCapabilityValue('alarm_running'), true);
 
-        await device.endUsage(0.3, 102.5);
+        await device.endUsage(102.5);
 
         assertClose(usage(device), 2.5);
         assertClose(costs(device), 0.75);
@@ -35,7 +35,7 @@ describe('BaseDevice usage sessions', () => {
         const device = await createDevice({ driverId: 'watt-meter', usageCapability: 'measure_power' });
 
         await device.startUsage(0.3, 1000);
-        await device.endUsage(0.3, 3000);
+        await device.endUsage(3000);
 
         assertClose(device.getCapabilityValue('measure_power'), 2000);
         assertClose(costs(device), 0.6);
@@ -46,7 +46,7 @@ describe('BaseDevice usage sessions', () => {
 
         await device.startUsage(0.3, 100); // 0.30 until the update
         await device.updatePriceAndMeter(0.2, 102); // 2 kWh x 0.30 = 0.60, then 0.20
-        await device.endUsage(0.5, 105); // 3 kWh x 0.20 = 0.60; the end price is not used
+        await device.endUsage(105); // 3 kWh x 0.20 = 0.60
 
         assertClose(usage(device), 5);
         assertClose(costs(device), 1.2);
@@ -58,7 +58,7 @@ describe('BaseDevice usage sessions', () => {
 
         await device.startUsage(0.3, 100);
         mock.timers.tick(90 * 60 * 1000);
-        await device.endUsage(0.3, 101);
+        await device.endUsage(101);
 
         assert.equal(device.getCapabilityValue('measure_duration_seconds'), 5400);
         assert.equal(device.getCapabilityValue('measure_duration'), '1h 30m');
@@ -67,7 +67,7 @@ describe('BaseDevice usage sessions', () => {
     it('rejects ending a session when none is running', async () => {
         const device = await createDevice();
 
-        await assert.rejects(device.endUsage(0.3, 100), { message: "There's no session running" });
+        await assert.rejects(device.endUsage(100), { message: "There's no session running" });
     });
 
     it('rejects updating a session when none is running', async () => {
@@ -80,9 +80,9 @@ describe('BaseDevice usage sessions', () => {
         const device = await createDevice();
 
         await device.startUsage(0.3, 100);
-        await device.endUsage(0.3, 101);
+        await device.endUsage(101);
 
-        await assert.rejects(device.endUsage(0.3, 102), { message: "There's no session running" });
+        await assert.rejects(device.endUsage(102), { message: "There's no session running" });
     });
 });
 
@@ -96,7 +96,7 @@ describe('BaseDevice concurrent flow cards', () => {
         for (let i = 0; i < 20; i++) {
             meter += 0.5;
             // A flow that ends the current session and starts the next one in parallel.
-            await Promise.all([device.endUsage(1, meter), device.startUsage(1, meter)]);
+            await Promise.all([device.endUsage(meter), device.startUsage(1, meter)]);
 
             assertClose(usage(device), 0.5);
             assertClose(costs(device), 0.5);
@@ -111,7 +111,7 @@ describe('BaseDevice concurrent flow cards', () => {
         const device = await createDevice();
 
         await device.startUsage(1, 100);
-        await Promise.all([device.updatePriceAndMeter(1, 101), device.updatePriceAndMeter(1, 103), device.endUsage(1, 106)]);
+        await Promise.all([device.updatePriceAndMeter(1, 101), device.updatePriceAndMeter(1, 103), device.endUsage(106)]);
 
         assertClose(usage(device), 6);
     });
@@ -119,7 +119,7 @@ describe('BaseDevice concurrent flow cards', () => {
     it('keeps processing after a failed flow card', async () => {
         const device = await createDevice();
 
-        const results = await Promise.allSettled([device.endUsage(1, 100), device.startUsage(1, 100)]);
+        const results = await Promise.allSettled([device.endUsage(100), device.startUsage(1, 100)]);
 
         assert.equal(results[0].status, 'rejected');
         assert.equal(results[1].status, 'fulfilled');
@@ -132,7 +132,7 @@ describe('BaseDevice settings', () => {
         const device = await createDevice({ settings: { reset_values: false } });
 
         await device.startUsage(1, 100);
-        await device.endUsage(1, 102);
+        await device.endUsage(102);
         await device.startUsage(1, 102);
 
         assertClose(usage(device), 2);
@@ -143,7 +143,7 @@ describe('BaseDevice settings', () => {
         const device = await createDevice({ settings: { reset_values: true } });
 
         await device.startUsage(1, 100);
-        await device.endUsage(1, 102);
+        await device.endUsage(102);
         await device.startUsage(1, 102);
 
         assert.equal(usage(device), 0);
@@ -175,7 +175,7 @@ describe('BaseDevice settings', () => {
         const calculateTotals = mock.method(device, 'calculateTotals');
 
         await device.startUsage(1, 100);
-        await device.endUsage(1, 101);
+        await device.endUsage(101);
 
         assert.equal(calculateTotals.mock.callCount(), 1);
         assert.deepEqual(calculateTotals.mock.calls[0].arguments, []);
