@@ -3,10 +3,18 @@
   "version": "1.0.0",
   "main": "app.js",
   "scripts": {
-    "lint": "eslint --ext .js,.ts --ignore-path .gitignore ."
+    "lint": "eslint .",
+    "test": "node --import ./test/setup.mjs --test \"test/**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/homey": "npm:homey-apps-sdk-v3-types@^1.8.4",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-homey-app": "^3.0.0",
+    "globals": "^17.15.0"
   },
   "dependencies": {
-    "date-fns": "^4.4.0",
     "uuid": "^14.0.3"
   }
 }

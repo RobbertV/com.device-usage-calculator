@@ -14,32 +14,32 @@
         "ko": "사용 세션 종료"
     },
     "titleFormatted": {
-        "en": "End usage session with [[price]] tariff and [[meter]] meter reading",
-        "nl": "Eindig gebruikssessie met [[price]] tarief en [[meter]] meterstand",
-        "de": "Beenden Sie die Nutzungssitzung mit dem Tarif [[price]] und dem Zählerstand [[meter]]",
-        "fr": "Fin de la session d'utilisation avec un tarif de [[price]] et une lecture de compteur de [[meter]]",
-        "it": "Fine sessione di utilizzo con tariffa [[price]] e lettura contatore [[meter]]",
-        "sv": "Avsluta användningssession med [[price]] tariff och [[meter]] mätarställning",
-        "no": "Avslutt bruksøkt med [[price]] tariff og [[meter]] målerstand",
-        "es": "Finalizar sesión de uso con tarifa [[price]] y lectura de medidor [[meter]]",
-        "da": "Afslut brugssession med [[price]] takst og [[meter]] målerlæsning",
-        "ru": "Завершить сеанс использования с тарифом [[price]] и показанием счетчика [[meter]]",
-        "pl": "Zakończ sesję użytkowania z taryfą [[price]] i odczytem licznika [[meter]]",
-        "ko": "[[price]] 요금 및 [[meter]] 미터 독서로 사용 세션 종료"
+        "en": "End usage session with [[meter]] meter reading",
+        "nl": "Eindig gebruikssessie met [[meter]] meterstand",
+        "de": "Beenden Sie die Nutzungssitzung mit dem Zählerstand [[meter]]",
+        "fr": "Fin de la session d'utilisation avec une lecture de compteur de [[meter]]",
+        "it": "Fine sessione di utilizzo con lettura contatore [[meter]]",
+        "sv": "Avsluta användningssession med [[meter]] mätarställning",
+        "no": "Avslutt bruksøkt med [[meter]] målerstand",
+        "es": "Finalizar sesión de uso con lectura de medidor [[meter]]",
+        "da": "Afslut brugssession med [[meter]] målerlæsning",
+        "ru": "Завершить сеанс использования с показанием счетчика [[meter]]",
+        "pl": "Zakończ sesję użytkowania z odczytem licznika [[meter]]",
+        "ko": "[[meter]] 미터 독서로 사용 세션 종료"
     },
     "hint": {
-        "en": "With given tariff & meter count, calculation will be made for the running session",
-        "nl": "Met het opgegeven tarief en meterstand wordt de berekening gemaakt voor de lopende sessie",
-        "de": "Mit dem angegebenen Tarif und Zählerstand wird die Berechnung für die laufende Sitzung durchgeführt",
-        "fr": "Avec le tarif et le compteur donnés, le calcul sera effectué pour la session en cours",
-        "it": "Con il tariffa e il conteggio del contatore forniti, verrà effettuato il calcolo per la sessione in corso",
-        "sv": "Med angivet tariff och mätarantal kommer beräkningen att göras för den löpande sessionen",
-        "no": "Med angitt tariff og målerantall vil beregningen bli gjort for den løpende økten",
-        "es": "Con la tarifa y el recuento del medidor dados, se realizará el cálculo para la sesión en ejecución",
-        "da": "Med den angivne takst og målerantal vil der blive foretaget beregning for den kørende session",
-        "ru": "С учетом указанного тарифа и количества счетчиков будет произведен расчет для текущей сессии",
-        "pl": "Z podaną taryfą i liczbą liczników zostanie dokonane obliczenie dla bieżącej sesji",
-        "ko": "지정된 요금 및 미터 카운트로 실행 중인 세션에 대한 계산이 수행됩니다"
+        "en": "Ends the running session with the given meter reading. The last part of the session is calculated with the tariff from the start or last update card",
+        "nl": "Beëindigt de lopende sessie met de opgegeven meterstand. Het laatste deel van de sessie wordt berekend met het tarief van de start- of laatste bijwerkkaart",
+        "de": "Beendet die laufende Sitzung mit dem angegebenen Zählerstand. Der letzte Teil der Sitzung wird mit dem Tarif der Start- oder letzten Aktualisierungskarte berechnet",
+        "fr": "Termine la session en cours avec la lecture de compteur donnée. La dernière partie de la session est calculée avec le tarif de la carte de démarrage ou de la dernière mise à jour",
+        "it": "Termina la sessione in corso con la lettura del contatore indicata. L'ultima parte della sessione viene calcolata con la tariffa della scheda di avvio o dell'ultimo aggiornamento",
+        "sv": "Avslutar den pågående sessionen med angiven mätarställning. Den sista delen av sessionen beräknas med tariffen från start- eller senaste uppdateringskortet",
+        "no": "Avslutter den løpende økten med angitt målerstand. Den siste delen av økten beregnes med tariffen fra start- eller siste oppdateringskort",
+        "es": "Finaliza la sesión en curso con la lectura de medidor indicada. La última parte de la sesión se calcula con la tarifa de la tarjeta de inicio o de la última actualización",
+        "da": "Afslutter den kørende session med den angivne målerlæsning. Den sidste del af sessionen beregnes med taksten fra start- eller seneste opdateringskort",
+        "ru": "Завершает текущую сессию с указанным показанием счетчика. Последняя часть сессии рассчитывается по тарифу из карточки запуска или последнего обновления",
+        "pl": "Kończy bieżącą sesję z podanym odczytem licznika. Ostatnia część sesji jest obliczana według taryfy z karty rozpoczęcia lub ostatniej aktualizacji",
+        "ko": "지정된 미터 독서로 실행 중인 세션을 종료합니다. 세션의 마지막 부분은 시작 또는 마지막 업데이트 카드의 요금으로 계산됩니다"
     },
     "highlight": true,
     "args": [
@@ -47,24 +47,6 @@
             "type": "device",
             "name": "device",
             "filter": "driver_id=gas-meter|gas-meter-imperial|gj-meter|kwh-meter|liquid-meter|liquid-meter-imperial|water-meter|water-meter-imperial|watt-meter|weight-meter|weight-meter-imperial&capabilities=alarm_running"
-        },
-        {
-            "name": "price",
-            "type": "number",
-            "placeholder": {
-                "en": "Price",
-                "nl": "Prijs",
-                "de": "Preis",
-                "fr": "Prix",
-                "it": "Prezzo",
-                "sv": "Pris",
-                "no": "Pris",
-                "es": "Precio",
-                "da": "Pris",
-                "ru": "Цена",
-                "pl": "Cena",
-                "ko": "가격"
-            }
         },
         {
             "name": "meter",

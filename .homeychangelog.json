@@ -37,5 +37,23 @@
   },
   "2.1.5": {
     "en": "OPT: Add App performance improvenments"
+  },
+  "2.2.0": {
+    "en": "FIX: Ending and starting a session in the same flow no longer loses usage or shows 0. FIX: 'Reset on session start' setting now works. OPT: End and update session cards now show an error when no session is running. OPT: Sessions longer than a month show the total number of days. OPT: Much smaller app size."
+  },
+  "2.2.1": {
+    "en": "FIX: App could not start after updating to v2.2.0 (Cannot find package 'homey')."
+  },
+  "2.2.2": {
+    "en": "FIX: Usage and costs could be counted twice when updating the device values failed. FIX: Devices no longer become unavailable when a capability update fails at start-up. OPT: More flow cards now show an error when something goes wrong, instead of silently succeeding. OPT: Error logs now include the device name."
+  },
+  "2.2.3": {
+    "en": "OPT: The 'End usage session' card no longer asks for a price. It was never used: the last part of the session is calculated with the price from the start or last update card. Existing flows keep working."
+  },
+  "2.2.4": {
+    "en": "FIX homey not including in build"
+  },
+  "2.2.5": {
+    "en": "FIX build"
   }
 }

@@ -2,13 +2,16 @@
 
 import Homey from 'homey';
 import { sleep, formattedDuration } from '../lib/helpers.mjs';
-import { differenceInMilliseconds } from 'date-fns';
 
 export default class BaseDevice extends Homey.Device {
     async onInit() {
         this.homey.app.log('[Device] - init =>', this.getName(), this.driver.manifest.id);
 
-        await this.checkCapabilities();
+        try {
+            await this.checkCapabilities();
+        } catch (error) {
+            this.homey.app.error(`[Device][Error] ${this.getName()} - onInit =>`, error);
+        }
     }
 
     async onAdded() {
@@ -38,7 +41,8 @@ export default class BaseDevice extends Homey.Device {
                 await this.setUsageCapability(usage, newOptions);
             }
         } catch (error) {
-            this.homey.app.error(`[Device][Error] onSettings =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - onSettings =>`, error);
+            throw error;
         }
     }
 
@@ -66,7 +70,8 @@ export default class BaseDevice extends Homey.Device {
                 });
             }
         } catch (error) {
-            this.homey.app.error(`[Device][Error] setStoreValues =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - setStoreValues =>`, error);
+            throw error;
         }
     }
 
@@ -82,59 +87,83 @@ export default class BaseDevice extends Homey.Device {
             await this.setMonetaryCapability(0);
             await this.setUsageCapability(0);
         } catch (error) {
-            this.homey.app.error(`[Device][Error] resetValues =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - resetValues =>`, error);
+            throw error;
         }
     }
 
     // ---------- Usage Calculation -----------
 
-    async startUsage(price, meter) {
-        try {
-            const settings = this.getSettings();
+    // Flow cards for the same device can run at the same time (e.g. "end" and "start" in one flow).
+    // Session actions read and write the same store values, so run them one after another per device.
+    runExclusive(task) {
+        const run = (this.sessionQueue || Promise.resolve()).then(task);
+        this.sessionQueue = run.catch(() => {});
 
-            await this.setStoreValues({ price, meter, sessionStart: true });
-
-            if (settings.resetValues) {
-                await this.resetValues();
-            }
-
-            await this.setCapabilityValue('alarm_running', true);
-        } catch (error) {
-            this.homey.app.error(`[Device][Error] startUsage =>`, error);
-        }
+        return run;
     }
 
-    async endUsage(price, meter) {
-        try {
-            if (this.getCapabilityValue('alarm_running') === false) {
-                throw new Error('Theres no session running');
-            }
+    async startUsage(price, meter) {
+        return this.runExclusive(async () => {
+            try {
+                const settings = this.getSettings();
 
-            await this.updatePriceAndMeter(price, meter);
-            await this.calculateTotals();
-        } catch (error) {
-            this.homey.app.error(`[Device][Error] endUsage =>`, error);
-        }
+                await this.setStoreValues({ price, meter, sessionStart: true });
+
+                if (settings.reset_values) {
+                    await this.resetValues();
+                }
+
+                await this.setCapabilityValue('alarm_running', true);
+            } catch (error) {
+                this.homey.app.error(`[Device][Error] ${this.getName()} - startUsage =>`, error);
+                throw error;
+            }
+        });
+    }
+
+    async endUsage(meter) {
+        return this.runExclusive(async () => {
+            try {
+                await this.applyPriceAndMeter(null, meter, { refreshTotals: false });
+                await this.calculateTotals();
+            } catch (error) {
+                this.homey.app.error(`[Device][Error] ${this.getName()} - endUsage =>`, error);
+                throw error;
+            }
+        });
     }
 
     async updatePriceAndMeter(price, meter) {
-        try {
-            if (this.getCapabilityValue('alarm_running') === false) {
-                throw new Error('Theres no session running');
+        return this.runExclusive(async () => {
+            try {
+                await this.applyPriceAndMeter(price, meter);
+            } catch (error) {
+                this.homey.app.error(`[Device][Error] ${this.getName()} - updatePriceAndMeter =>`, error);
+                throw error;
             }
+        });
+    }
 
-            const calculationValues = this.getStoreValue('calculation-values');
+    // Not locked: only call from inside runExclusive. A null price keeps the stored price.
+    async applyPriceAndMeter(price, meter, { refreshTotals = true } = {}) {
+        if (this.getCapabilityValue('alarm_running') === false) {
+            throw new Error("There's no session running");
+        }
 
-            this.homey.app.log(`[Device] ${this.getName()} - updatePriceAndMeter =>`, { price, meter, calculationValues });
+        const calculationValues = this.getStoreValue('calculation-values');
 
-            const diffMeter = meter - calculationValues.meter;
+        this.homey.app.log(`[Device] ${this.getName()} - updatePriceAndMeter =>`, { price, meter, calculationValues });
 
-            await this.updateUsage(diffMeter);
-            await this.updateCosts(diffMeter);
+        const diffMeter = meter - calculationValues.meter;
 
-            await this.setStoreValue('calculation-values', { ...calculationValues, price, meter });
-        } catch (error) {
-            this.homey.app.error(`[Device][Error] updatePriceAndMeter =>`, error);
+        await this.updateUsage(diffMeter);
+        await this.updateCosts(diffMeter);
+
+        await this.setStoreValue('calculation-values', { ...calculationValues, price: price ?? calculationValues.price, meter });
+
+        if (refreshTotals && this.getSettings().update_values) {
+            await this.calculateTotals(true);
         }
     }
 
@@ -150,14 +179,14 @@ export default class BaseDevice extends Homey.Device {
 
             this.homey.app.log(`[Device] ${this.getName()} - updateUsage =>`, { value: previousValue + newValue });
         } catch (error) {
-            this.homey.app.error(`[Device][Error] updateUsage =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - updateUsage =>`, error);
+            throw error;
         }
     }
 
     async updateCosts(usage) {
         try {
             const meterType = this.driver.manifest.id;
-            const settings = this.getSettings();
             const calculationValues = this.getStoreValue('calculation-values');
             const price = calculationValues.price;
             const oldCosts = this.getStoreValue('costs');
@@ -175,12 +204,9 @@ export default class BaseDevice extends Homey.Device {
             await this.setStoreValue('costs', { value: previousCosts + costs });
 
             this.homey.app.log(`[Device] ${this.getName()} - updateCosts =>`, { value: previousCosts + costs });
-
-            if (settings.update_values) {
-                await this.calculateTotals(true);
-            }
         } catch (error) {
-            this.homey.app.error(`[Device][Error] updateCosts =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - updateCosts =>`, error);
+            throw error;
         }
     }
 
@@ -193,7 +219,7 @@ export default class BaseDevice extends Homey.Device {
             const costs = this.getStoreValue('costs');
             const calculationValues = this.getStoreValue('calculation-values');
 
-            const diffMs = differenceInMilliseconds(endTime, calculationValues.starttime);
+            const diffMs = endTime - new Date(calculationValues.starttime);
             const duration = diffMs / (1000 * 60); // If minite is lower than 1, it will show 0.5 for example
             const durationInSeconds = Math.floor(diffMs / 1000);
             const prettyDuration = formattedDuration(diffMs, this.homey.__, showSecSettings);
@@ -211,7 +237,8 @@ export default class BaseDevice extends Homey.Device {
             await this.setMonetaryCapability(costs.value);
             await this.setUsageCapability(usage.value);
         } catch (error) {
-            this.homey.app.error(`[Device][Error] calculateTotals =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - calculateTotals =>`, error);
+            throw error;
         }
     }
 
@@ -235,7 +262,8 @@ export default class BaseDevice extends Homey.Device {
 
             return formattedCosts;
         } catch (error) {
-            this.homey.app.error(`[Device][Error] formattedCosts =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - formattedCosts =>`, error);
+            throw error;
         }
     }
 
@@ -259,7 +287,7 @@ export default class BaseDevice extends Homey.Device {
             if (!getusageCapability) {
                 this.homey.app.log(`[Device] ${this.getName()} - setUsageCapability => No usage capability found, retrying in 5 seconds`);
 
-                await sleep(5000);
+                await sleep(this.homey, 5000);
                 deviceCapabilities = this.getCapabilities();
                 getusageCapability = deviceCapabilities.find((d) => !arrayToFilter.some((atf) => d.startsWith(atf)));
             }
@@ -283,7 +311,8 @@ export default class BaseDevice extends Homey.Device {
 
             await this.setCapabilityValueIfChanged(getusageCapability, value);
         } catch (error) {
-            this.homey.app.error(`[Device][Error] setUsageCapability =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - setUsageCapability =>`, error);
+            throw error;
         }
     }
 
@@ -305,7 +334,7 @@ export default class BaseDevice extends Homey.Device {
             if (!getMonetaryCapability) {
                 this.homey.app.log(`[Device] ${this.getName()} - setMonetaryCapability => No monetary capability found, retrying in 5 seconds`);
 
-                await sleep(5000);
+                await sleep(this.homey, 5000);
                 getMonetaryCapability = this.findMonetaryCapability(monetaryUnit);
             }
 
@@ -330,7 +359,8 @@ export default class BaseDevice extends Homey.Device {
 
             await this.setCapabilityValueIfChanged(getMonetaryCapability, value);
         } catch (error) {
-            this.homey.app.error(`[Device][Error] setMonetaryCapability =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - setMonetaryCapability =>`, error);
+            throw error;
         }
     }
 
@@ -346,7 +376,8 @@ export default class BaseDevice extends Homey.Device {
 
             await this.updateCapabilities(combinedCapabilities, deviceCapabilities);
         } catch (error) {
-            this.homey.app.error(`[Device][Error] checkCapabilities =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - checkCapabilities =>`, error);
+            throw error;
         }
     }
 
@@ -355,20 +386,21 @@ export default class BaseDevice extends Homey.Device {
             const newC = driverCapabilities.filter((d) => !deviceCapabilities.includes(d));
             const oldC = deviceCapabilities.filter((d) => !driverCapabilities.includes(d));
 
-            this.homey.app.debug(`[Device] ${this.getName()} - Got old capabilities =>`, oldC);
-            this.homey.app.debug(`[Device] ${this.getName()} - Got new capabilities =>`, newC);
+            this.homey.app.debug(`[Device] ${this.getName()} - Capabilities to remove =>`, oldC);
+            this.homey.app.debug(`[Device] ${this.getName()} - Capabilities to add =>`, newC);
 
             // Await each change so callers can rely on the capability list being up to date afterwards.
             for (const c of oldC) {
                 this.homey.app.log(`[Device] ${this.getName()} - updateCapabilities => Remove `, c);
-                await this.removeCapability(c).catch((e) => this.homey.app.error(`[Device][Error] removeCapability ${c} =>`, e));
+                await this.removeCapability(c).catch((e) => this.homey.app.error(`[Device][Error] ${this.getName()} - removeCapability ${c} =>`, e));
             }
             for (const c of newC) {
                 this.homey.app.log(`[Device] ${this.getName()} - updateCapabilities => Add `, c);
-                await this.addCapability(c).catch((e) => this.homey.app.error(`[Device][Error] addCapability ${c} =>`, e));
+                await this.addCapability(c).catch((e) => this.homey.app.error(`[Device][Error] ${this.getName()} - addCapability ${c} =>`, e));
             }
         } catch (error) {
-            this.homey.app.error(`[Device][Error] updateCapabilities =>`, error);
+            this.homey.app.error(`[Device][Error] ${this.getName()} - updateCapabilities =>`, error);
+            throw error;
         }
     }
 }
