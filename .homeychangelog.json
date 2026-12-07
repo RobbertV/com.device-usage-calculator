@@ -46,5 +46,8 @@
   },
   "2.2.2": {
     "en": "FIX: Usage and costs could be counted twice when updating the device values failed. FIX: Devices no longer become unavailable when a capability update fails at start-up. OPT: More flow cards now show an error when something goes wrong, instead of silently succeeding. OPT: Error logs now include the device name."
+  },
+  "2.2.3": {
+    "en": "OPT: The 'End usage session' card no longer asks for a price. It was never used: the last part of the session is calculated with the price from the start or last update card. Existing flows keep working."
   }
 }
