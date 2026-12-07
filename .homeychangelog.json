@@ -43,5 +43,8 @@
   },
   "2.2.1": {
     "en": "FIX: App could not start after updating to v2.2.0 (Cannot find package 'homey')."
+  },
+  "2.2.2": {
+    "en": "FIX: Usage and costs could be counted twice when updating the device values failed. FIX: Devices no longer become unavailable when a capability update fails at start-up. OPT: More flow cards now show an error when something goes wrong, instead of silently succeeding. OPT: Error logs now include the device name."
   }
 }
