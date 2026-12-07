@@ -77,6 +77,14 @@ homey app build && du -sh .homeybuild && ls .homeybuild/node_modules
 - **`homey app install` returns a bare 400.** On firmware 13.5.5 this has been
   seen even on `main`. A forum report links it to app uploads through the cloud
   relay. Try `homey app install --discovery-strategies local` from the same
-  network. The App Store route is not affected.
+  network. The App Store route is not affected. If the CLI runs in VS Code's
+  terminal, check the next item first: a blocked local connection makes the CLI
+  fall back to the cloud relay.
+- **"Seems to be offline" from VS Code's terminal.** `homey app run --remote`
+  can say `Homey ... seems to be offline. Are you sure you're in the same local
+  network?` while macOS's own Terminal works. macOS blocks VS Code from the
+  local network (`ping` gives `No route to host`, even to the router). Turn on
+  Visual Studio Code under System Settings → Privacy & Security → Local Network,
+  then quit and reopen VS Code. Until then, run the CLI from Terminal.
 - **`homey app version --commit`** can end with `ERR_USE_AFTER_CLOSE`. Check
   `git log` and `git tag`: the commit and tag are usually created anyway.

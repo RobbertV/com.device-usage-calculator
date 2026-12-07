@@ -1,6 +1,6 @@
 {
   "id": "com.device-usage-calculator",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "compatibility": ">=12.2.0",
   "sdk": 3,
   "platforms": [

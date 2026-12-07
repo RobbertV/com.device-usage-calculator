@@ -49,5 +49,8 @@
   },
   "2.2.3": {
     "en": "OPT: The 'End usage session' card no longer asks for a price. It was never used: the last part of the session is calculated with the price from the start or last update card. Existing flows keep working."
+  },
+  "2.2.4": {
+    "en": "FIX homey not including in build"
   }
 }
