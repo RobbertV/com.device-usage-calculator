@@ -181,3 +181,41 @@ describe('BaseDevice settings', () => {
         assert.deepEqual(calculateTotals.mock.calls[0].arguments, []);
     });
 });
+
+describe('BaseDevice error handling', () => {
+    it('does not count usage twice when updating the displayed values fails', async () => {
+        const device = await createDevice({ settings: { update_values: true } });
+        await device.startUsage(1, 100);
+
+        // The first write to the usage capability fails, e.g. because Homey is busy.
+        const setCapabilityValue = device.setCapabilityValue.bind(device);
+        let failNextUsageWrite = true;
+        device.setCapabilityValue = async (capability, value) => {
+            if (failNextUsageWrite && capability === 'meter_power') {
+                failNextUsageWrite = false;
+                throw new Error('write failed');
+            }
+            return setCapabilityValue(capability, value);
+        };
+
+        await assert.rejects(device.updatePriceAndMeter(1, 101), { message: 'write failed' });
+        await device.updatePriceAndMeter(1, 102);
+
+        assert.equal(device.getStoreValue('calculation-values').meter, 102);
+        assertClose(device.getStoreValue('usage').value, 2);
+        assertClose(device.getStoreValue('costs').value, 2);
+        assertClose(usage(device), 2);
+    });
+
+    it('stays available when updating capabilities fails during init', async () => {
+        const device = await createDevice();
+        mock.method(device, 'updateCapabilities', async () => {
+            throw new Error('capability update failed');
+        });
+
+        // The SDK marks a device unavailable when onInit rejects, so it must resolve.
+        await device.onInit();
+
+        assert.ok(device.homey.errors.some(([message]) => message === '[Device][Error] Test device - onInit =>'));
+    });
+});
