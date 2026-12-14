@@ -1,0 +1,114 @@
+// Minimal in-memory stand-in for the parts of the Homey Apps SDK this app uses.
+
+const translations = {
+    'helpers.daysShort': 'd',
+    'helpers.hoursShort': 'h',
+    'helpers.minutesShort': 'm',
+    'helpers.secondsShort': 's'
+};
+
+// Yield to the event loop on every write, like real storage does, so concurrent flow cards can interleave.
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+function createHomey() {
+    const errors = [];
+
+    return {
+        errors,
+        app: {
+            log() {},
+            debug() {},
+            error: (...args) => errors.push(args)
+        },
+        __: (key) => translations[key] ?? key,
+        i18n: { getLanguage: () => 'en' },
+        setTimeout: (fn, ms) => setTimeout(fn, ms)
+    };
+}
+
+class Device {
+    constructor({ driverId = 'kwh-meter', usageCapability = 'meter_power', settings = {} } = {}) {
+        this.homey = createHomey();
+        this.driver = { manifest: { id: driverId, capabilities: [usageCapability, 'measure_duration', 'measure_duration_seconds', 'alarm_running', 'measure_monetary'] } };
+        this.store = {};
+        this.capabilityValues = {
+            [usageCapability]: null,
+            measure_duration: null,
+            measure_duration_seconds: null,
+            alarm_running: false,
+            measure_monetary: null
+        };
+        this.capabilityWrites = [];
+        this.settings = {
+            reset_values: false,
+            update_values: true,
+            show_duration_seconds: true,
+            monetary_unit: 'measure_monetary',
+            usage_decimals: 2,
+            costs_decimals: 2,
+            ...settings
+        };
+    }
+
+    getName() {
+        return 'Test device';
+    }
+
+    getSettings() {
+        return this.settings;
+    }
+
+    getStoreValue(key) {
+        return this.store[key];
+    }
+
+    async setStoreValue(key, value) {
+        await tick();
+        // Homey stores values as JSON, so Dates come back as strings.
+        this.store[key] = JSON.parse(JSON.stringify(value));
+    }
+
+    getCapabilities() {
+        return Object.keys(this.capabilityValues);
+    }
+
+    hasCapability(capability) {
+        return capability in this.capabilityValues;
+    }
+
+    getCapabilityValue(capability) {
+        return this.capabilityValues[capability];
+    }
+
+    async setCapabilityValue(capability, value) {
+        await tick();
+        this.capabilityWrites.push([capability, value]);
+        this.capabilityValues[capability] = value;
+    }
+
+    async addCapability(capability) {
+        this.capabilityValues[capability] = null;
+    }
+
+    async removeCapability(capability) {
+        delete this.capabilityValues[capability];
+    }
+
+    async getCapabilityOptions() {
+        return {};
+    }
+
+    async setCapabilityOptions() {}
+}
+
+class Driver {
+    constructor({ id = 'kwh-meter', manifest = {} } = {}) {
+        this.homey = createHomey();
+        this.id = id;
+        this.manifest = { id, ...manifest };
+    }
+}
+
+class App {}
+
+export default { Device, Driver, App };

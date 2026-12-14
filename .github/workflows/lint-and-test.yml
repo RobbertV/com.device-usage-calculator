@@ -1,0 +1,80 @@
+name: Lint and test
+on:
+  pull_request:
+
+jobs:
+  test:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # Keep going when a check fails, so the outcome section below can report both checks.
+      - name: Lint
+        id: lint
+        continue-on-error: true
+        shell: bash
+        run: npm run lint 2>&1 | tee lint-output.txt
+
+      - name: Test
+        id: test
+        continue-on-error: true
+        shell: bash
+        run: npm test 2>&1 | tee test-output.txt
+
+      - name: Outcome
+        if: always()
+        shell: bash
+        env:
+          LINT_OUTCOME: ${{ steps.lint.outcome }}
+          TEST_OUTCOME: ${{ steps.test.outcome }}
+        run: |
+          icon() { case "$1" in success) echo "✅ Passed" ;; failure) echo "❌ Failed" ;; *) echo "⚪ ${1:-not run}" ;; esac; }
+          count() { grep -E "^ℹ $1 [0-9]+" test-output.txt 2>/dev/null | awk '{print $3}' | tail -1 || true; }
+
+          lint_details=$(grep -E "^✖ [0-9]+ problems?" lint-output.txt 2>/dev/null | sed 's/^✖ //' || true)
+          if [ -z "$lint_details" ]; then
+            lint_details=$([ "$LINT_OUTCOME" = "success" ] && echo "No problems" || echo "No results")
+          fi
+          tests="No results"
+          if [ -n "$(count tests)" ]; then
+            tests="$(count pass) passed, $(count fail) failed, $(count skipped) skipped of $(count tests)"
+          fi
+
+          {
+            echo "## Outcome"
+            echo
+            echo "| Check | Result | Details |"
+            echo "| --- | --- | --- |"
+            echo "| Lint | $(icon "$LINT_OUTCOME") | $lint_details |"
+            echo "| Unit tests | $(icon "$TEST_OUTCOME") | $tests |"
+
+            if [ "$LINT_OUTCOME" = "failure" ]; then
+              echo
+              echo "<details open><summary>Lint problems</summary>"
+              echo
+              echo '```'
+              head -c 60000 lint-output.txt
+              echo '```'
+              echo "</details>"
+            fi
+
+            if [ "$TEST_OUTCOME" = "failure" ]; then
+              echo
+              echo "<details open><summary>Failing tests</summary>"
+              echo
+              echo '```'
+              # The spec reporter repeats every failure with its error after this marker.
+              sed -n '/^✖ failing tests:/,$p' test-output.txt | head -c 60000
+              echo '```'
+              echo "</details>"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # Fail the job when a check failed (they were allowed to continue above).
+          [ "$LINT_OUTCOME" = "success" ] && [ "$TEST_OUTCOME" = "success" ]
