@@ -12,5 +12,15 @@
         "lastUpdate": "Senaste uppdatering",
         "isRunning": "Aktiv",
         "isNotRunning": "Inaktiv"
+    },
+    "errors": {
+        "noDevice": "Välj en Power Price-enhet i det här flödeskortet",
+        "invalidPrice": "Ogiltigt pris: \"__value__\" är inte ett tal",
+        "invalidMeter": "Ogiltig mätarställning: \"__value__\" är inte ett tal",
+        "sessionRunning": "En session pågår redan. Avsluta den innan du startar en ny",
+        "noSessionRunning": "Ingen session pågår",
+        "noMonetaryCapability": "Inget kostnadsvärde hittades på den här enheten",
+        "widgetNoDevice": "Välj en Power Price-enhet i widgetinställningarna",
+        "widgetDeviceNotFound": "Den valda Power Price-enheten finns inte längre. Välj en annan enhet i widgetinställningarna"
     }
 }

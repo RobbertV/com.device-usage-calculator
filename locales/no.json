@@ -12,5 +12,15 @@
         "lastUpdate": "Siste oppdatering",
         "isRunning": "Aktiv",
         "isNotRunning": "Inaktiv"
+    },
+    "errors": {
+        "noDevice": "Velg en Power Price-enhet i dette flytkortet",
+        "invalidPrice": "Ugyldig pris: \"__value__\" er ikke et tall",
+        "invalidMeter": "Ugyldig målerstand: \"__value__\" er ikke et tall",
+        "sessionRunning": "En økt kjører allerede. Avslutt den før du starter en ny",
+        "noSessionRunning": "Ingen økt kjører",
+        "noMonetaryCapability": "Fant ingen kostnadsverdi på denne enheten",
+        "widgetNoDevice": "Velg en Power Price-enhet i widgetinnstillingene",
+        "widgetDeviceNotFound": "Den valgte Power Price-enheten finnes ikke lenger. Velg en annen enhet i widgetinnstillingene"
     }
 }

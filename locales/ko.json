@@ -12,5 +12,15 @@
         "lastUpdate": "마지막 업데이트",
         "isRunning": "활성",
         "isNotRunning": "비활성"
+    },
+    "errors": {
+        "noDevice": "이 플로우 카드에서 Power Price 장치를 선택하세요",
+        "invalidPrice": "잘못된 가격: \"__value__\"은(는) 숫자가 아닙니다",
+        "invalidMeter": "잘못된 미터 값: \"__value__\"은(는) 숫자가 아닙니다",
+        "sessionRunning": "이미 세션이 실행 중입니다. 새 세션을 시작하기 전에 종료하세요",
+        "noSessionRunning": "실행 중인 세션이 없습니다",
+        "noMonetaryCapability": "이 장치에서 비용 값을 찾을 수 없습니다",
+        "widgetNoDevice": "위젯 설정에서 Power Price 장치를 선택하세요",
+        "widgetDeviceNotFound": "선택한 Power Price 장치가 더 이상 존재하지 않습니다. 위젯 설정에서 다른 장치를 선택하세요"
     }
 }

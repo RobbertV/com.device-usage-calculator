@@ -1,7 +1,7 @@
 'use strict';
 
 import Homey from 'homey';
-import { sleep, formattedDuration } from '../lib/helpers.mjs';
+import { sleep, formattedDuration, validDecimals } from '../lib/helpers.mjs';
 
 export default class BaseDevice extends Homey.Device {
     async onInit() {
@@ -26,7 +26,7 @@ export default class BaseDevice extends Homey.Device {
 
             if (changedKeys.some((k) => k === 'monetary_unit' || k === 'costs_decimals')) {
                 const costs = (this.getStoreValue('costs') && this.getStoreValue('costs').value) || 0;
-                const newOptions = newSettings.costs_decimals ? { decimals: newSettings.costs_decimals } : false;
+                const newOptions = { decimals: validDecimals(newSettings.costs_decimals) };
 
                 await this.checkCapabilities(newSettings);
 
@@ -34,7 +34,7 @@ export default class BaseDevice extends Homey.Device {
             }
 
             if (changedKeys.some((k) => k === 'usage_decimals')) {
-                const newOptions = { decimals: newSettings.usage_decimals };
+                const newOptions = { decimals: validDecimals(newSettings.usage_decimals) };
                 const usage = (this.getStoreValue('usage') && this.getStoreValue('usage').value) || 0;
 
                 // await this.checkCapabilities(newSettings);
@@ -106,6 +106,10 @@ export default class BaseDevice extends Homey.Device {
     async startUsage(price, meter) {
         return this.runExclusive(async () => {
             try {
+                if (this.getCapabilityValue('alarm_running') === true) {
+                    throw new Error(this.homey.__('errors.sessionRunning'));
+                }
+
                 const settings = this.getSettings();
 
                 await this.setStoreValues({ price, meter, sessionStart: true });
@@ -148,7 +152,7 @@ export default class BaseDevice extends Homey.Device {
     // Not locked: only call from inside runExclusive. A null price keeps the stored price.
     async applyPriceAndMeter(price, meter, { refreshTotals = true } = {}) {
         if (this.getCapabilityValue('alarm_running') === false) {
-            throw new Error("There's no session running");
+            throw new Error(this.homey.__('errors.noSessionRunning'));
         }
 
         const calculationValues = this.getStoreValue('calculation-values');
@@ -256,7 +260,11 @@ export default class BaseDevice extends Homey.Device {
                 currencyUnit = unit.split('.')[1];
             }
 
-            const formattedCosts = rawCostsValue.toLocaleString(i18nLang, { style: 'currency', currency: currencyUnit });
+            const formattedCosts = rawCostsValue.toLocaleString(i18nLang, {
+                style: 'currency',
+                currency: currencyUnit,
+                maximumFractionDigits: validDecimals(settings.costs_decimals)
+            });
 
             this.homey.app.log(`[Device] ${this.getName()} - formattedCosts =>`, { currencyUnit, formattedCosts });
 
@@ -339,7 +347,7 @@ export default class BaseDevice extends Homey.Device {
             }
 
             if (!getMonetaryCapability) {
-                throw new Error('No monetary capability found');
+                throw new Error(this.homey.__('errors.noMonetaryCapability'));
             }
 
             if (capabilityOptions) {

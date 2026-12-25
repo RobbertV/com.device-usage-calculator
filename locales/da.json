@@ -12,5 +12,15 @@
         "lastUpdate": "Sidste opdatering",
         "isRunning": "Aktiv",
         "isNotRunning": "Inaktiv"
+    },
+    "errors": {
+        "noDevice": "Vælg en Power Price-enhed i dette flowkort",
+        "invalidPrice": "Ugyldig pris: \"__value__\" er ikke et tal",
+        "invalidMeter": "Ugyldig målerstand: \"__value__\" er ikke et tal",
+        "sessionRunning": "En session kører allerede. Afslut den, før du starter en ny",
+        "noSessionRunning": "Der kører ingen session",
+        "noMonetaryCapability": "Ingen omkostningsværdi fundet på denne enhed",
+        "widgetNoDevice": "Vælg en Power Price-enhed i widgetindstillingerne",
+        "widgetDeviceNotFound": "Den valgte Power Price-enhed findes ikke længere. Vælg en anden enhed i widgetindstillingerne"
     }
 }

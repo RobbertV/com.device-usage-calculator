@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import initFlowActions from '../lib/flows/actions.mjs';
 import BaseDevice from '../drivers/base-device.mjs';
+import { translate } from './mocks/homey.mjs';
 
 // Registers the app's flow cards against a fake flow manager and returns their run listeners.
 async function registerCards() {
     const listeners = {};
     const homey = {
         app: { log() {}, error() {} },
+        __: translate,
         api: { realtime() {} },
         flow: {
             getActionCard: (id) => ({
