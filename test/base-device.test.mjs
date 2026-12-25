@@ -219,3 +219,56 @@ describe('BaseDevice error handling', () => {
         assert.ok(device.homey.errors.some(([message]) => message === '[Device][Error] Test device - onInit =>'));
     });
 });
+
+describe('BaseDevice session start', () => {
+    it('fails when a session is already running, and keeps that session', async () => {
+        const device = await createDevice();
+
+        await device.startUsage(1, 100);
+        await assert.rejects(device.startUsage(2, 105), { message: 'A session is already running. End it before starting a new one' });
+        await device.endUsage(103);
+
+        assertClose(usage(device), 3);
+        assertClose(costs(device), 3);
+    });
+});
+
+describe('BaseDevice decimals settings', () => {
+    for (const [key, capability] of [
+        ['usage_decimals', 'meter_power'],
+        ['costs_decimals', 'measure_monetary']
+    ]) {
+        for (const [value, expected] of [
+            [null, 2],
+            [0, 0],
+            [4, 4]
+        ]) {
+            it(`sets ${capability} decimals to ${expected} when ${key} is ${value}`, async () => {
+                const device = await createDevice();
+                const setCapabilityOptions = mock.method(device, 'setCapabilityOptions');
+
+                await device.onSettings({ newSettings: { ...device.getSettings(), [key]: value }, changedKeys: [key] });
+
+                const call = setCapabilityOptions.mock.calls.find(({ arguments: [c] }) => c === capability);
+                assert.ok(call, `setCapabilityOptions was not called for ${capability}`);
+                assert.equal(call.arguments[1].decimals, expected);
+            });
+        }
+    }
+});
+
+describe('BaseDevice formattedCosts', () => {
+    for (const [decimals, expected] of [
+        [0, '€1'],
+        [2, '€1.23'],
+        [4, '€1.2345'],
+        [null, '€1.23']
+    ]) {
+        it(`uses the costs decimals setting (${decimals})`, async () => {
+            const device = await createDevice({ settings: { costs_decimals: decimals } });
+            await device.setCapabilityValue('measure_monetary', 1.2345);
+
+            assert.equal(await device.formattedCosts(), expected);
+        });
+    }
+});

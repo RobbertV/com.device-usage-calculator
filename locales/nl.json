@@ -12,5 +12,15 @@
         "lastUpdate": "Laatste update",
         "isRunning": "Actief",
         "isNotRunning": "Inactief"
+    },
+    "errors": {
+        "noDevice": "Selecteer een Power Price-apparaat in deze flowkaart",
+        "invalidPrice": "Ongeldige prijs: \"__value__\" is geen getal",
+        "invalidMeter": "Ongeldige meterstand: \"__value__\" is geen getal",
+        "sessionRunning": "Er loopt al een sessie. Beëindig deze voordat je een nieuwe start",
+        "noSessionRunning": "Er loopt geen sessie",
+        "noMonetaryCapability": "Geen kostenwaarde gevonden op dit apparaat",
+        "widgetNoDevice": "Selecteer een Power Price-apparaat in de widgetinstellingen",
+        "widgetDeviceNotFound": "Het geselecteerde Power Price-apparaat bestaat niet meer. Selecteer een ander apparaat in de widgetinstellingen"
     }
 }

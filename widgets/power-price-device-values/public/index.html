@@ -15,6 +15,33 @@
             <div class="timestamp hidden"></div>
         </div>
         <script type="text/javascript">
+            let isReady = false;
+
+            // Homey shows the widget as loading until Homey.ready() is called, so call it on every path:
+            // with data, without a selected device and after an error. Later updates only resize the widget.
+            function showWidget(Homey) {
+                const height = document.querySelector('.power-price-widget').offsetHeight;
+
+                if (isReady) {
+                    Homey.setHeight(height);
+                    return;
+                }
+
+                isReady = true;
+                Homey.ready({ height });
+            }
+
+            function showError(Homey, message) {
+                document.querySelector('.loader').classList.add('hidden');
+                document.querySelector('.container').classList.add('hidden');
+
+                const widgetError = document.querySelector('.error');
+                widgetError.textContent = message;
+                widgetError.classList.remove('hidden');
+
+                showWidget(Homey);
+            }
+
             function onHomeyReady(Homey) {
                 // add timeout to wait for app devices to be ready
                 setTimeout(() => {
@@ -28,19 +55,17 @@
 
             function init(Homey) {
                 const widgetSettings = Homey.getSettings();
-                const widgetContainer = document.querySelector('.power-price-widget');
                 const widgetError = document.querySelector('.error');
                 const widgetLoader = document.querySelector('.loader');
                 const widgetContent = document.querySelector('.container');
                 console.log('[Widget Settings] - ', widgetSettings);
 
                 if (!widgetSettings.device) {
-                    widgetContent.innerHTML = '';
-                    widgetError.innerText = 'Please select your Power Price device from the widget\'s settings.';
+                    showError(Homey, Homey.__('errors.widgetNoDevice'));
                     return;
                 }
 
-                Homey.api('GET', `/?deviceId=${widgetSettings.device.id}&driverId=${widgetSettings.device.driverId}`)
+                Homey.api('GET', `/?deviceId=${encodeURIComponent(widgetSettings.device.id)}`)
                     .then(deviceValues => {
                         const icon = document.querySelector('.icon');
                         const isRunning = document.querySelector('.running');
@@ -72,9 +97,10 @@
                             deviceName.innerText = deviceValues.name;
                         }
 
-                        if (!widgetLoader.classList.contains('hidden')) {
-                            widgetLoader.classList.add('hidden');
-                        }
+                        widgetLoader.classList.add('hidden');
+                        widgetError.classList.add('hidden');
+                        widgetError.textContent = '';
+                        widgetContent.classList.remove('hidden');
 
                         results.innerHTML = '';
 
@@ -98,13 +124,11 @@
                         }
                     })
                     .then(() => {
-                        Homey.ready({ height: widgetContainer.offsetHeight });
+                        showWidget(Homey);
                     })
-                    .catch(err => {
-                        widgetError.innerHTML = err;
-                    })
-
-                return;
+                    .catch((err) => {
+                        showError(Homey, (err && err.message) || String(err));
+                    });
             }
         </script>
     </body>

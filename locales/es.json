@@ -12,5 +12,15 @@
         "lastUpdate": "Última Actualización",
         "isRunning": "Activo",
         "isNotRunning": "Inactivo"
+    },
+    "errors": {
+        "noDevice": "Selecciona un dispositivo Power Price en esta tarjeta de flujo",
+        "invalidPrice": "Precio no válido: \"__value__\" no es un número",
+        "invalidMeter": "Lectura del medidor no válida: \"__value__\" no es un número",
+        "sessionRunning": "Ya hay una sesión en curso. Finalízala antes de iniciar una nueva",
+        "noSessionRunning": "No hay ninguna sesión en curso",
+        "noMonetaryCapability": "No se encontró ningún valor de costo en este dispositivo",
+        "widgetNoDevice": "Selecciona un dispositivo Power Price en los ajustes del widget",
+        "widgetDeviceNotFound": "El dispositivo Power Price seleccionado ya no existe. Selecciona otro dispositivo en los ajustes del widget"
     }
 }

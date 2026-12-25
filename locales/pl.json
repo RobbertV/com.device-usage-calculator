@@ -12,5 +12,15 @@
         "lastUpdate": "Ostatnia aktualizacja",
         "isRunning": "Aktywny",
         "isNotRunning": "Nieaktywny"
+    },
+    "errors": {
+        "noDevice": "Wybierz urządzenie Power Price w tej karcie flow",
+        "invalidPrice": "Nieprawidłowa cena: \"__value__\" nie jest liczbą",
+        "invalidMeter": "Nieprawidłowy odczyt licznika: \"__value__\" nie jest liczbą",
+        "sessionRunning": "Sesja jest już uruchomiona. Zakończ ją przed rozpoczęciem nowej",
+        "noSessionRunning": "Żadna sesja nie jest uruchomiona",
+        "noMonetaryCapability": "Nie znaleziono wartości kosztów na tym urządzeniu",
+        "widgetNoDevice": "Wybierz urządzenie Power Price w ustawieniach widżetu",
+        "widgetDeviceNotFound": "Wybrane urządzenie Power Price już nie istnieje. Wybierz inne urządzenie w ustawieniach widżetu"
     }
 }

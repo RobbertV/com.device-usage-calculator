@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { formattedDuration, sleep } from '../lib/helpers.mjs';
+import { readdirSync, readFileSync } from 'node:fs';
+import { formattedDuration, sleep, validDecimals } from '../lib/helpers.mjs';
 
 const i18n = (key) => ({ 'helpers.daysShort': 'd', 'helpers.hoursShort': 'h', 'helpers.minutesShort': 'm', 'helpers.secondsShort': 's' })[key];
 
@@ -14,7 +15,8 @@ describe('formattedDuration', () => {
         // [milliseconds, showSeconds, expected]
         [0, true, '0s'],
         [0, false, '0s'],
-        [999, true, ''],
+        [999, true, '0s'], // shorter than a second
+        [999, false, '0s'],
         [SECOND, true, '1s'],
         [59 * SECOND, false, '59s'],
         [MINUTE, true, '1m'],
@@ -55,4 +57,36 @@ describe('sleep', () => {
 
         assert.deepEqual(calls, [5000]);
     });
+});
+
+describe('validDecimals', () => {
+    for (const value of [0, 2, 6]) {
+        it(`keeps ${value}`, () => {
+            assert.equal(validDecimals(value), value);
+        });
+    }
+
+    // An emptied number setting is null, and older devices may not have the setting at all.
+    for (const value of [null, undefined, -1, 7, 1.5, '2', NaN]) {
+        it(`falls back to 2 for ${String(value)}`, () => {
+            assert.equal(validDecimals(value), 2);
+        });
+    }
+});
+
+describe('Locales', () => {
+    const dir = new URL('../locales/', import.meta.url);
+    const english = JSON.parse(readFileSync(new URL('en.json', dir), 'utf8'));
+
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.json'))) {
+        it(`${file} has every error message, with the same placeholders as English`, () => {
+            const locale = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+
+            for (const [key, text] of Object.entries(english.errors)) {
+                const translated = locale.errors?.[key];
+                assert.equal(typeof translated, 'string', `errors.${key} is missing`);
+                assert.deepEqual(translated.match(/__\w+__/g), text.match(/__\w+__/g), `errors.${key} placeholders differ`);
+            }
+        });
+    }
 });

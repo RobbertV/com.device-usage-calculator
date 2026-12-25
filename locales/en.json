@@ -12,5 +12,15 @@
         "lastUpdate": "Last Update",
         "isRunning": "Active",
         "isNotRunning": "Inactive"
+    },
+    "errors": {
+        "noDevice": "Select a Power Price device in this flow card",
+        "invalidPrice": "Invalid price: \"__value__\" is not a number",
+        "invalidMeter": "Invalid meter reading: \"__value__\" is not a number",
+        "sessionRunning": "A session is already running. End it before starting a new one",
+        "noSessionRunning": "There's no session running",
+        "noMonetaryCapability": "No costs capability found on this device",
+        "widgetNoDevice": "Select a Power Price device in the widget settings",
+        "widgetDeviceNotFound": "The selected Power Price device no longer exists. Select another device in the widget settings"
     }
 }

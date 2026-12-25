@@ -12,5 +12,15 @@
         "lastUpdate": "Letztes Update",
         "isRunning": "Aktiv",
         "isNotRunning": "Inaktiv"
+    },
+    "errors": {
+        "noDevice": "Wähle in dieser Flow-Karte ein Power Price-Gerät aus",
+        "invalidPrice": "Ungültiger Preis: \"__value__\" ist keine Zahl",
+        "invalidMeter": "Ungültiger Zählerstand: \"__value__\" ist keine Zahl",
+        "sessionRunning": "Es läuft bereits eine Sitzung. Beende sie, bevor du eine neue startest",
+        "noSessionRunning": "Es läuft keine Sitzung",
+        "noMonetaryCapability": "Kein Kostenwert auf diesem Gerät gefunden",
+        "widgetNoDevice": "Wähle in den Widget-Einstellungen ein Power Price-Gerät aus",
+        "widgetDeviceNotFound": "Das ausgewählte Power Price-Gerät existiert nicht mehr. Wähle in den Widget-Einstellungen ein anderes Gerät aus"
     }
 }

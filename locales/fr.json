@@ -12,5 +12,15 @@
         "lastUpdate": "Dernière mise à jour",
         "isRunning": "Actif",
         "isNotRunning": "Inactif"
+    },
+    "errors": {
+        "noDevice": "Sélectionnez un appareil Power Price dans cette carte de flow",
+        "invalidPrice": "Prix invalide : \"__value__\" n'est pas un nombre",
+        "invalidMeter": "Relevé de compteur invalide : \"__value__\" n'est pas un nombre",
+        "sessionRunning": "Une session est déjà en cours. Terminez-la avant d'en démarrer une nouvelle",
+        "noSessionRunning": "Aucune session en cours",
+        "noMonetaryCapability": "Aucune valeur de coût trouvée sur cet appareil",
+        "widgetNoDevice": "Sélectionnez un appareil Power Price dans les paramètres du widget",
+        "widgetDeviceNotFound": "L'appareil Power Price sélectionné n'existe plus. Sélectionnez un autre appareil dans les paramètres du widget"
     }
 }

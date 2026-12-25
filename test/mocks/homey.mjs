@@ -1,11 +1,20 @@
 // Minimal in-memory stand-in for the parts of the Homey Apps SDK this app uses.
 
-const translations = {
-    'helpers.daysShort': 'd',
-    'helpers.hoursShort': 'h',
-    'helpers.minutesShort': 'm',
-    'helpers.secondsShort': 's'
-};
+import { readFileSync } from 'node:fs';
+
+const translations = JSON.parse(readFileSync(new URL('../../locales/en.json', import.meta.url), 'utf8'));
+
+// Like homey.__(): looks up a dotted key in locales/en.json and fills in __token__ placeholders.
+// A missing key throws, so a typo in a key fails the test instead of showing the key to the user.
+export function translate(key, tokens = {}) {
+    const text = key.split('.').reduce((node, part) => node?.[part], translations);
+
+    if (typeof text !== 'string') {
+        throw new Error(`Missing translation: ${key}`);
+    }
+
+    return text.replace(/__(\w+)__/g, (match, token) => (token in tokens ? tokens[token] : match));
+}
 
 // Yield to the event loop on every write, like real storage does, so concurrent flow cards can interleave.
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -20,7 +29,7 @@ function createHomey() {
             debug() {},
             error: (...args) => errors.push(args)
         },
-        __: (key) => translations[key] ?? key,
+        __: translate,
         i18n: { getLanguage: () => 'en' },
         setTimeout: (fn, ms) => setTimeout(fn, ms)
     };
