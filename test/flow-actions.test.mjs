@@ -80,6 +80,52 @@ describe('Flow action cards', () => {
         }
     });
 
+    describe('invalid input', () => {
+        const allCards = [
+            ['start-usage-session', { price: 0.3, meter: 100 }],
+            ['update-usage-session', { price: 0.3, meter: 101 }],
+            ['end-usage-session', { meter: 101 }],
+            ['get-formatted-session-costs', {}]
+        ];
+
+        for (const [cardId, args] of allCards) {
+            for (const device of [undefined, null, { id: 'dishwasher-device' }]) {
+                it(`"${cardId}" fails with a clear message for device ${JSON.stringify(device)}`, async () => {
+                    const cards = await registerCards();
+
+                    await assert.rejects(cards[cardId]({ ...args, device }), { message: 'Select a Power Price device in this flow card' });
+                });
+            }
+        }
+
+        for (const [cardId, args] of allCards.filter(([, a]) => 'meter' in a)) {
+            for (const name of Object.keys(args)) {
+                for (const bad of [undefined, null, '', 'abc', NaN, Infinity, {}]) {
+                    it(`"${cardId}" rejects ${name} = ${String(bad)} without changing the session`, async () => {
+                        const cards = await registerCards();
+                        const device = await createDevice();
+                        await cards['start-usage-session']({ device, price: 0.3, meter: 100 });
+                        const before = JSON.stringify(device.store);
+
+                        await assert.rejects(cards[cardId]({ device, ...args, [name]: bad }), { message: new RegExp(`^Invalid ${name}`) });
+                        assert.equal(JSON.stringify(device.store), before);
+                    });
+                }
+            }
+        }
+
+        it('accepts numbers given as text, with a comma or a dot', async () => {
+            const cards = await registerCards();
+            const device = await createDevice();
+
+            await cards['start-usage-session']({ device, price: '0,5', meter: ' 100 ' });
+            await cards['end-usage-session']({ device, meter: '102.0' });
+
+            assert.equal(device.getCapabilityValue('meter_power'), 2);
+            assert.ok(Math.abs(device.getCapabilityValue('measure_monetary') - 1) < 1e-9);
+        });
+    });
+
     it('logs errors with the device name', async () => {
         const device = await createDevice();
 
